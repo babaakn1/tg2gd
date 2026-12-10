@@ -1,4 +1,4 @@
-"""Copy videos from a Telegram group to Google Drive, driven by ranges.yaml.
+"""Copy files (videos, PDFs, etc.) from a Telegram group to Google Drive, driven by ranges.yaml.
 
 Resume logic: every file is named "<message id> - <caption title>.<ext>".
 At startup the script lists the Drive folder and skips any message ID
@@ -32,7 +32,7 @@ def minutes_left():
 def clean(text, limit=120):
     text = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", text or "")
     text = re.sub(r"\s+", " ", text).strip()
-    return text[:limit].rstrip(" .") or "video"
+    return text[:limit].rstrip(" .") or "file"
 
 
 def parse_group(g):
@@ -61,16 +61,35 @@ def ids_already_in_drive():
     return ids
 
 
-def is_video(msg):
-    f = msg.file
-    if f is None or msg.gif:
-        return False
-    return msg.video is not None or (f.mime_type or "").startswith("video/")
+def is_wanted(msg):
+    """Any message carrying a file: videos, PDFs, documents, photos, audio, etc.
+    Stickers are skipped."""
+    return msg.file is not None and msg.sticker is None
+
+
+def make_progress(msg_id, every=30):
+    """Prints a progress line every `every` seconds during a download."""
+    state = {"t": time.monotonic(), "bytes": 0}
+
+    def callback(current, total):
+        now = time.monotonic()
+        if now - state["t"] < every and current < total:
+            return
+        speed = (current - state["bytes"]) / 1e6 / max(now - state["t"], 0.001)
+        pct = current * 100 / total if total else 0
+        left = (total - current) / 1e6 / speed / 60 if speed > 0 else 0
+        print(f"[{msg_id}] {current / 1e6:.0f}/{total / 1e6:.0f} MB ({pct:.0f}%) "
+              f"{speed:.1f} MB/s, ~{left:.0f} min left", flush=True)
+        state["t"], state["bytes"] = now, current
+
+    return callback
 
 
 def upload(local, dest):
     r = subprocess.run(["rclone", "copyto", local, dest,
-                        "--drive-chunk-size", "64M", "--retries", "5", "-q"])
+                        "--drive-chunk-size", "64M", "--retries", "5",
+                        "--stats", "30s", "--stats-one-line",
+                        "--stats-log-level", "NOTICE"])
     return r.returncode == 0
 
 
@@ -81,7 +100,7 @@ async def main():
     ranges = cfg.get("ranges") or []
 
     done = ids_already_in_drive()
-    print(f"{len(done)} videos already in Drive. Time budget: {RUN_MINUTES:.0f} min")
+    print(f"{len(done)} files already in Drive. Time budget: {RUN_MINUTES:.0f} min")
     os.makedirs(TMP, exist_ok=True)
 
     total_mb, total_min, count = 0.0, 0.0, 0
@@ -99,18 +118,18 @@ async def main():
 
             async for msg in client.iter_messages(entity, min_id=start - 1,
                                                   max_id=end + 1, reverse=True):
-                if msg.id in done or not is_video(msg):
+                if msg.id in done or not is_wanted(msg):
                     continue
 
                 size_mb = (msg.file.size or 0) / 1e6
                 rate = total_mb / total_min if total_min > 0 else None  # MB per minute
                 if minutes_left() <= 0 or (rate and size_mb / rate > minutes_left()):
                     print(f"\nStopping before {msg.id} to stay inside the time limit.")
-                    print(f"Done this run: {count} videos, {total_mb / 1000:.1f} GB")
+                    print(f"Done this run: {count} files, {total_mb / 1000:.1f} GB")
                     return
 
                 title = clean((msg.message or "").split("\n")[0] or msg.file.name)
-                ext = msg.file.ext or ".mp4"
+                ext = msg.file.ext or ".bin"
                 if title.lower().endswith(ext.lower()):
                     title = title[: -len(ext)]
                 name = f"{msg.id:06d} - {title}{ext}"
@@ -120,7 +139,9 @@ async def main():
                 t0 = time.monotonic()
                 try:
                     print(f"[{msg.id}] {size_mb:.0f} MB downloading...", flush=True)
-                    await client.download_media(msg, file=local)
+                    await client.download_media(msg, file=local,
+                                                progress_callback=make_progress(msg.id))
+                    print(f"[{msg.id}] downloaded, uploading to Drive...", flush=True)
                     ok = upload(local, dest)
                 except errors.FloodWaitError as e:
                     print(f"Telegram asked to wait {e.seconds}s; stopping this run.")
@@ -142,7 +163,7 @@ async def main():
                 else:
                     print(f"[{msg.id}] not uploaded, will retry next run")
 
-    print(f"\nAll listed ranges finished. This run: {count} videos, {total_mb / 1000:.1f} GB")
+    print(f"\nAll listed ranges finished. This run: {count} files, {total_mb / 1000:.1f} GB")
 
 
 if __name__ == "__main__":
