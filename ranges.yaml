@@ -1,0 +1,22 @@
+# The only file you need to change day to day.
+# group: paste any message link from the group, e.g. https://t.me/groupname/123
+#        (private groups look like https://t.me/c/1234567890/123 — that works too)
+# Each range is inclusive. Keep old ranges here: anything already in Drive is skipped.
+
+group: https://t.me/groupname/102
+
+ranges:
+  - from: 102
+    to: 138
+    source: Source A
+    subject: Anatomy
+
+  - from: 139
+    to: 202
+    source: Source A
+    subject: Physiology
+
+  - from: 203
+    to: 210
+    source: Source B
+    subject: Anatomy
