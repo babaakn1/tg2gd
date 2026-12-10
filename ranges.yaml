@@ -3,20 +3,10 @@
 #        (private groups look like https://t.me/c/1234567890/123 — that works too)
 # Each range is inclusive. Keep old ranges here: anything already in Drive is skipped.
 
-group: https://t.me/groupname/102
+group: https://t.me/c/3952275775/1777
 
 ranges:
-  - from: 102
-    to: 138
-    source: Source A
-    subject: Anatomy
-
-  - from: 139
-    to: 202
-    source: Source A
-    subject: Physiology
-
-  - from: 203
-    to: 210
-    source: Source B
-    subject: Anatomy
+  - from: 1777
+    to: 1780
+    source: Cerebellum
+    subject: Pharmacology QRP
