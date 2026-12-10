@@ -1,0 +1,48 @@
+name: Telegram to Drive
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Stop starting new videos after this many minutes (max ~320)"
+        default: "300"
+  # Uncomment to run automatically every day at 9:00 AM IST (03:30 UTC):
+  # schedule:
+  #   - cron: "30 3 * * *"
+
+concurrency:
+  group: tg-transfer        # never two runs at once
+  cancel-in-progress: false
+
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        run: pip install telethon cryptg pyyaml
+
+      - name: Install rclone
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash
+
+      - name: Write rclone config
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          mkdir -p ~/.config/rclone
+          printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+
+      - name: Transfer
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_SESSION: ${{ secrets.TG_SESSION }}
+          RUN_MINUTES: ${{ inputs.minutes }}
+          DRIVE_DEST: "gdrive:Telegram Videos"
+        run: python transfer.py
