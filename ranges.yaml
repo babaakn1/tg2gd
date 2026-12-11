@@ -3,19 +3,29 @@
 #        (private groups look like https://t.me/c/1234567890/123 — that works too)
 # Each range is inclusive. Keep old ranges here: anything already in Drive is skipped.
 
-group: https://t.me/c/3952275775/
+group: https://t.me/c/3952275775/1777
 
 ranges:
-  - from: 1509
-    to: 1518
-    source: Prepladder XI RR
-    subject: Anatomy
-  - from: 1519
-    to: 1528
-    source: Prepladder XI RR
-    subject: Physiology
-  - from: 1529
-    to: 1538
-    source: Prepladder XI RR
-    subject: Biochemistry
+  - {from: 1777, to: 1780, source: Cerebellum, subject: Pharmacology QRP}
+
+  - {from: 1540, to: 1558, source: Prepladder XI RR, subject: Pathology}
+  - {from: 1559, to: 1569, source: Prepladder XI RR, subject: Microbiology}
+  - {from: 1570, to: 1582, source: Prepladder XI RR, subject: Pharmacology}
+  - {from: 1583, to: 1611, source: Prepladder XI RR, subject: Community Medicine}
+  - {from: 1612, to: 1624, source: Prepladder XI RR, subject: Forensic Medicine}
+  - {from: 1626, to: 1630, source: Prepladder XI RR, subject: Ophthalmology}
+  - {from: 1631, to: 1649, source: Prepladder XI RR, subject: ENT}
+  - {from: 1650, to: 1652, source: Prepladder XI RR, subject: Anaesthesia}
+  - {from: 1653, to: 1665, source: Prepladder XI RR, subject: Medicine}
+  - {from: 1666, to: 1678, source: Prepladder XI RR, subject: Pediatrics}
+  - {from: 1679, to: 1697, source: Prepladder XI RR, subject: Dermatology}
+  - {from: 1698, to: 1712, source: Prepladder XI RR, subject: Psychiatry}
+  - {from: 1713, to: 1726, source: Prepladder XI RR, subject: Obstetrics and Gynaecology}
+  - {from: 1727, to: 1739, source: Prepladder XI RR, subject: Radiology}
+  - {from: 1740, to: 1750, source: Prepladder XI RR, subject: Orthopaedics}
+  - {from: 1751, to: 1763, source: Prepladder XI RR, subject: Surgery}
+
+  - {from: 1787, to: 1812, source: Hyper Revision Notes}
+  - {from: 1814, to: 1842, source: Core BTR Notes}
+
 
