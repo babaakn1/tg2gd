@@ -3,10 +3,19 @@
 #        (private groups look like https://t.me/c/1234567890/123 — that works too)
 # Each range is inclusive. Keep old ranges here: anything already in Drive is skipped.
 
-group: https://t.me/c/3952275775/1777
+group: https://t.me/c/3952275775/
 
 ranges:
-  - from: 1777
-    to: 1780
-    source: Cerebellum
-    subject: Pharmacology QRP
+  - from: 1509
+    to: 1518
+    source: Prepladder XI RR
+    subject: Anatomy
+  - from: 1519
+    to: 1528
+    source: Prepladder XI RR
+    subject: Physiology
+  - from: 1529
+    to: 1538
+    source: Prepladder XI RR
+    subject: Biochemistry
+
