@@ -21,6 +21,8 @@ SESSION = os.environ["TG_SESSION"]
 REMOTE = os.environ.get("DRIVE_DEST") or "gdrive:Telegram Videos"
 RUN_MINUTES = float(os.environ.get("RUN_MINUTES") or "300")
 TMP = "/tmp/tgdl"
+PARALLEL = int(os.environ.get("PARALLEL") or "8")  # simultaneous download streams
+PART = 512 * 1024  # Telegram's maximum request size
 
 START = time.monotonic()
 
@@ -85,6 +87,42 @@ def make_progress(msg_id, every=30):
     return callback
 
 
+async def fast_download(client, msg, path, progress):
+    """Downloads a file as PARALLEL segments at once instead of one chunk at a time.
+    Small files and photos fall back to the normal single-stream download."""
+    doc = msg.document
+    size = msg.file.size or 0
+    if doc is None or size < 10 * 1024 * 1024 or PARALLEL <= 1:
+        return await client.download_media(msg, file=path, progress_callback=progress)
+
+    total_parts = (size + PART - 1) // PART
+    per_worker = (total_parts + PARALLEL - 1) // PARALLEL
+    received = 0
+
+    with open(path, "wb") as fh:
+        fh.truncate(size)
+
+        async def worker(first_part):
+            nonlocal received
+            count = min(per_worker, total_parts - first_part)
+            if count <= 0:
+                return
+            pos = first_part * PART
+            async for chunk in client.iter_download(doc, offset=pos, request_size=PART,
+                                                    limit=count, file_size=size):
+                fh.seek(pos)
+                fh.write(chunk)
+                pos += len(chunk)
+                received += len(chunk)
+                progress(received, size)
+
+        await asyncio.gather(*(worker(i * per_worker) for i in range(PARALLEL)))
+
+    if received != size:
+        raise RuntimeError(f"incomplete download: {received} of {size} bytes")
+    return path
+
+
 def upload(local, dest):
     r = subprocess.run(["rclone", "copyto", local, dest,
                         "--drive-chunk-size", "64M", "--retries", "5",
@@ -139,8 +177,7 @@ async def main():
                 t0 = time.monotonic()
                 try:
                     print(f"[{msg.id}] {size_mb:.0f} MB downloading...", flush=True)
-                    await client.download_media(msg, file=local,
-                                                progress_callback=make_progress(msg.id))
+                    await fast_download(client, msg, local, make_progress(msg.id))
                     print(f"[{msg.id}] downloaded, uploading to Drive...", flush=True)
                     ok = upload(local, dest)
                 except errors.FloodWaitError as e:
